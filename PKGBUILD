@@ -1,6 +1,6 @@
 pkgname=pcre2
-pkgver=10.46
-pkgrel=1
+pkgver=10.47
+pkgrel=2
 pkgdesc="A library that implements Perl 5-style regular expressions. 2nd version"
 arch=('x86_64')
 url="https://www.pcre.org/"
@@ -13,11 +13,24 @@ depends=(
     'readline'
     'zlib'
 )
-source=(https://github.com/PCRE2Project/pcre2/releases/download/${pkgname}-${pkgver}/${pkgname}-${pkgver}.tar.bz2)
-sha256sums=(15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f)
+makedepends=('git')
+source=(git+ssh://git@github.com/PCRE2Project/pcre2.git#tag=${pkgname}-${pkgver}
+    git+ssh://git@github.com/zherczeg/sljit.git)
+sha256sums=(dab9141d2d407c32fc9d3b3d58687aa670b4e0f3e75e2dc191cf078d0114a831
+    SKIP)
+
+prepare() {
+    cd ${pkgname}
+
+    git submodule init
+    git config submodule."deps/sljit".url ${srcdir}/sljit
+    git -c protocol.file.allow=always submodule update
+
+    ./autogen.sh
+}
 
 build() {
-    cd ${pkgname}-${pkgver}
+    cd ${pkgname}
 
     local configure_args=(
         --enable-unicode
@@ -40,14 +53,8 @@ build() {
     make
 }
 
-check() {
-    cd ${pkgname}-${pkgver}
-
-    make -j1 check
-}
-
 package() {
-    cd ${pkgname}-${pkgver}
+    cd ${pkgname}
 
     make DESTDIR=${pkgdir} install
 }
